@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>考试报名系统 - ER 图</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<style>
+  :root {
+    --bg: #f0f2f5;
+    --card-bg: #ffffff;
+    --text: #1a1a2e;
+    --muted: #6b7280;
+    --accent: #4f46e5;
+    --border: #e5e7eb;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  .header {
+    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4f46e5 100%);
+    color: #fff;
+    padding: 28px 40px;
+    text-align: center;
+  }
+  .header h1 { font-size: 26px; font-weight: 700; letter-spacing: 1px; }
+  .header p  { margin-top: 6px; opacity: .75; font-size: 14px; }
+  .container { max-width: 1280px; margin: 24px auto; padding: 0 20px; }
+  .card {
+    background: var(--card-bg);
+    border-radius: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.04);
+    padding: 32px 24px;
+    margin-bottom: 24px;
+    overflow-x: auto;
+  }
+  .card h2 {
+    font-size: 18px;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card h2 .icon { font-size: 22px; }
+
+  /* Legend */
+  .legend { display: flex; flex-wrap: wrap; gap: 24px; margin-bottom: 8px; font-size: 13px; color: var(--muted); }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-dot  { width: 10px; height: 10px; border-radius: 3px; }
+  .legend-line { width: 24px; height: 2px; border-radius: 1px; }
+  .legend-line.pk { background: #f59e0b; }
+  .legend-line.fk { background: #6366f1; }
+  .legend-line.nn { background: #ef4444; }
+
+  /* Table cards */
+  .table-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 18px;
+    margin-top: 8px;
+  }
+  .table-card {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: box-shadow .15s;
+  }
+  .table-card:hover { box-shadow: 0 2px 12px rgba(0,0,0,.08); }
+  .table-card-header {
+    font-weight: 700;
+    font-size: 15px;
+    padding: 12px 16px;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .table-card-header .row-count {
+    font-size: 12px;
+    opacity: .85;
+    font-weight: 400;
+  }
+  .table-card-body { padding: 4px 0; }
+  .col-row {
+    display: flex;
+    align-items: center;
+    padding: 6px 14px;
+    font-size: 13px;
+    border-bottom: 1px solid #f3f4f6;
+    gap: 6px;
+  }
+  .col-row:last-child { border-bottom: none; }
+  .col-icon { font-size: 11px; width: 16px; text-align: center; flex-shrink: 0; }
+  .col-name { font-weight: 600; flex: 1; white-space: nowrap; }
+  .col-type { color: var(--muted); font-size: 11px; margin-left: auto; white-space: nowrap; }
+  .pk-badge, .fk-badge {
+    font-size: 9px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .pk-badge { background: #fef3c7; color: #92400e; }
+  .fk-badge { background: #e0e7ff; color: #3730a3; }
+
+  /* Relationship cards */
+  .rel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+  .rel-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+  }
+  .rel-arrow { font-size: 18px; color: var(--accent); flex-shrink: 0; }
+  .rel-info { flex: 1; }
+  .rel-info strong { display: block; font-size: 14px; }
+  .rel-info span  { color: var(--muted); font-size: 12px; }
+
+  /* Colors per table */
+  .c-users      { background: #6366f1; }
+  .c-admins     { background: #8b5cf6; }
+  .c-exams      { background: #06b6d4; }
+  .c-regs       { background: #f59e0b; }
+  .c-scores     { background: #10b981; }
+  .c-tickets    { background: #ec4899; }
+  .c-notifs     { background: #6b7280; }
+
+  /* Mermaid container */
+  .mermaid-wrap { display: flex; justify-content: center; }
+  .mermaid-wrap .mermaid { width: 100%; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📋 考试报名管理系统 · ER 图</h1>
+  <p>Entity-Relationship Diagram — 7 张表 / 6 条外键关系</p>
+</div>
+
+<div class="container">
+
+  <!-- ============ Mermaid ER ============ -->
+  <div class="card">
+    <h2><span class="icon">🗺️</span> 实体关系图</h2>
+    <div class="mermaid-wrap">
+      <div class="mermaid">
+erDiagram
+    USERS ||--o{ REGISTRATIONS : "报名"
+    EXAMS ||--o{ REGISTRATIONS : "被报名"
+    REGISTRATIONS ||--o| SCORES : "产生"
+    REGISTRATIONS ||--o| ADMISSION_TICKETS : "生成"
+    USERS ||--o{ NOTIFICATIONS : "接收"
+    USERS ||--o{ SCORES : "拥有"
+    USERS ||--o{ ADMISSION_TICKETS : "持有"
+    EXAMS ||--o{ SCORES : "对应"
+    EXAMS ||--o{ ADMISSION_TICKETS : "关联"
+
+    USERS {
+        int id PK "用户ID"
+        varchar username UK "用户名"
+        varchar password_hash "密码哈希"
+        varchar real_name "真实姓名"
+        varchar id_card "身份证号"
+        varchar phone "手机号"
+        varchar email "邮箱"
+        varchar avatar "头像URL"
+        tinyint status "状态 1正常0禁用"
+        datetime created_at "创建时间"
+        datetime updated_at "更新时间"
+    }
+
+    ADMINS {
+        int id PK "管理员ID"
+        varchar username UK "管理员用户名"
+        varchar password_hash "密码哈希"
+        varchar role "角色 super_admin/admin"
+        datetime created_at "创建时间"
+    }
+
+    EXAMS {
+        int id PK "考试ID"
+        varchar title "考试名称"
+        text description "考试描述"
+        varchar category "考试类别"
+        datetime exam_date "考试日期时间"
+        datetime reg_start "报名开始"
+        datetime reg_end "报名截止"
+        varchar location "考试地点"
+        int max_capacity "最大容量"
+        decimal fee "报名费用"
+        tinyint status "状态"
+        datetime created_at "创建时间"
+        datetime updated_at "更新时间"
+    }
+
+    REGISTRATIONS {
+        int id PK "报名ID"
+        int user_id FK "用户ID"
+        int exam_id FK "考试ID"
+        tinyint status "审核状态"
+        varchar photo_url "照片URL"
+        varchar id_card_url "身份证照片URL"
+        varchar remark "审核备注"
+        datetime created_at "创建时间"
+        datetime updated_at "更新时间"
+    }
+
+    SCORES {
+        int id PK "成绩ID"
+        int registration_id UK_FK "报名ID"
+        int user_id FK "用户ID"
+        int exam_id FK "考试ID"
+        decimal score "分数"
+        varchar result "结果 合格/不合格"
+        varchar remark "备注"
+        datetime created_at "创建时间"
+    }
+
+    ADMISSION_TICKETS {
+        int id PK "准考证ID"
+        int registration_id UK_FK "报名ID"
+        int user_id FK "用户ID"
+        int exam_id FK "考试ID"
+        varchar ticket_number UK "准考证号"
+        varchar room "考场"
+        varchar seat "座位号"
+        varchar qrcode "二维码内容"
+        datetime created_at "创建时间"
+    }
+
+    NOTIFICATIONS {
+        int id PK "通知ID"
+        int user_id FK "用户ID 可空"
+        varchar title "通知标题"
+        text content "通知内容"
+        tinyint is_read "是否已读"
+        datetime created_at "创建时间"
+    }
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 表结构明细 ============ -->
+  <div class="card">
+    <h2><span class="icon">📊</span> 表结构明细</h2>
+
+    <div class="table-grid">
+
+      <!-- USERS -->
+      <div class="table-card">
+        <div class="table-card-header c-users">👤 users <span class="row-count">11 列</span></div>
+        <div class="table-card-body">
+          <div class="col-row"><span class="col-icon">🔑</span><span class="col-name">id</span><span class="col-type">INT UNSIGNED</span><span class="pk-badge">PK</span></div>
+          <div class="col-row"><span class="col-icon">🔖</span><span class="col-name">username</span><span class="col-type">VARCHAR(50)</span><span class="pk-badge">UNIQUE</span></div>
+          <div class="col-row"><span class="col-icon">🔒</span><span class="col-name">password_hash</span><span class="col-type">VARCHAR(255)</span></div>
+          <div class="col-row"><span class="col-icon">📝</span><span class="col-name">real_name</span><span class="col-type">VARCHAR(50)</span></div>
+          <div class="col-row"><span class="col-icon">🪪</span><span class="col-name">id_card</span><span class="col-type">VARCHAR(18)</span></div>
+          <div class="col-row"><span class="col-icon">📱</span><span class="col-name">phone</span><span class="col-type">VARCHAR(20)</span></div>
+          <div class="col-row"><span class="col-icon">📧</span><span class="col-name">email</span><span class="col-type">VARCHAR(100)</span></div>
+          <div class="col-row"><span class="col-icon">🖼️</span><span class="col-name">avatar</span><span class="col-type">VARCHAR(500)</span></div>
+          <div class="col-row"><span class="col-icon">🏷️</span><span class="col-name">status</span><span class="col-type">TINYINT</span></div>
+          <div class="col-row"><span class="col-icon">📅</span><span class="col-name">created_at</span><span class="col-type">DATETIME</span></div>
+          <div class="col-row"><span class="col-icon">🔄</span><span class="col-name">updated_at</span><span class="col-type">DATETIME</span></div>
+        </div>
+      </div>
+
+      <!-- ADMINS -->
+      <div class="table-card">
+        <div class="table-card-header c-admins">🛡️ admins <span class="row-count">5 列</span></div>
+        <div class="table-card-body">
+          <div class="col-row"><span class="col-icon">🔑</span><span class="col-name">id</span><span class="col-type">INT UNSIGNED</span><span class="pk-badge">PK</span></div>
+          <div class="col-row"><span class="col-icon">🔖</span><span class="col-name">username</span><span class="col-type">VARCHAR(50)</span><span class="pk-badge">UNIQUE</span></div>
+          <div class="col-row"><span class="col-icon">🔒</span><span class="col-name">password_hash</span><span class="col-type">VARCHAR(255)</span></div>
+          <div class="col-row"><span class="col-icon">👑</span><span class="col-name">role</span><span class="col-type">VARCHAR(20)</span></div>
+          <div class="col-row"><span class="col-icon">📅</span><span class="col-name">created_at</span><span class="col-type">DATETIME</span></div>
+        </div>
+      </div>
+
+      <!-- EXAMS -->
+      <div class="table-card">
+        <div class="table-card-header c-exams">📝 exams <span class="row-count">13 列</span></div>
+        <div class="table-card-body">
+          <div class="col-row"><span class="col-icon">🔑</span><span class="col-name">id</span><span class="col-type">INT UNSIGNED</span><span class="pk-badge">PK</span></div>
+          <div class="col-row"><span class="col-icon">📝</span><span class="col-name">title</span><span class="col-type">VARCHAR(200)</span></div>
+          <div class="col-row"><span class="col-icon">📄</span><span class="col-name">description</span><span class="col-type">TEXT</span></div>
+          <div class="col-row"><span class="col-icon">🏷️</span><span class="col-name">category</span><span class="col-type">VARCHAR(50)</span></div>
+          <div class="col-row"><span class="col-icon">📅</span><span class="col-name">exam_date</span><span class="col-type">DATETIME</span></div>
+          <div class="col-row"><span class="col-icon">▶️</span><span class="col-name">reg_start</span><span class="col-type">DATETIME</span></div>
+          <div class="col-row"><span class="col-icon">⏹️</span><span class="col-name">reg_end</span><span class="col-type">DATETIME</span></div>
+          <div class="col-row"><span class="col-icon">📍</span><span class="col-name">location</span><span class="col-type">VARCHAR(300)</span></div>
+          <div class="col-row"><span class="col-icon">👥</span><span class="col-name">max_capacity</span><span class="col-type">INT</span></div>
+          <div class="col-row"><span class="col-icon">💰</span><span class="col-name">fee</span><span class="col-type">DECIMAL(10,2)</span></div>
+          <div class="col-row"><span class="col-icon">🏷️</span><span class="col-name">status</span><span class="col-type">TINYINT</span></div>
+          <div class="col-row"><span class="col-icon">📅</span><span class="col-name">created_at</span><span class="col-type">DATETIME</span></div>
+          <div class="col-row"><span class="col-icon">🔄</span><span class="col-name">updated_at</span><span class="col-type">DATETIME</span></div>
+        </div>
+      </div>
+
+      <!-- REGISTRATIONS -->
+      <div class="table-card">
+        <div class="table-card-header c-regs">📋 registrations <span class="row-count">9 列</span></div>
+        <div class="table-card-body">
+          <div class="col-row"><span class="col-icon">🔑</span><span class="col-name">id</span><span class="col-type">INT UNSIGNED</span><span class="pk-badge">PK</span></div>
+          <div class="col-row"><span class="col-icon">🔗</span><span class="col-name">user_id</span><span class="col-type">INT UNSIGNED</span><span class="fk-badge">FK → users</span></div>
+          <div class="col-row"><span class="col-icon">🔗</span><span class="col-name">exam_id</span><span class="col-type">INT UNSIGNED</span><span class="fk-badge">FK → exams</span></div>
+          <div class="col-row"><span class="col-icon">🏷️</span><span class="col-name">status</span><span class="col-type">TINYINT</span></div>
+          <div class="col-row"><span class="col-icon">🖼️</span><span class="col-name">photo_url</span><span class="col-type">VARCHAR(500)</span></div>
+          <div class="col-row"><span class="col-icon">🪪</span><span class="col-name">id_card_url</span><span class="col-type">VARCHAR(500)</span></div>
+          <div class="col-row"><span class="col-icon">💬</span><span class="col-name">remark</span><span class="col-type">VARCHAR(500)</span></div>
+          <div class="col-row"><span class="col-icon">📅</span><span class="col-name">created_at</span><span class="col-type">DATETIME</span></div>
+          <div class="col-row"><span class="col-icon">🔄</span><span class="col-name">updated_at</span><span class="col-type">DATETIME</span></div>
+        </div>
+      </div>
+
+      <!-- SCORES -->
+      <div class="table-card">
+        <div class="table-card-header c-scores">🏆 scores <span class="row-count">8 列</span></div>
+        <div class="table-card-body">
+          <div class="col-row"><span class="col-icon">🔑</span><span class="col-name">id</span><span class="col-type">INT UNSIGNED</span><span class="pk-badge">PK</span></div>
+          <div class="col-row"><span class="col-icon">🔗</span><span class="col-name">registration_id</span><span class="col-type">INT UNSIGNED</span><span class="fk-badge">FK → regs</span></div>
+          <div class="col-row"><span class="col-icon">🔗</span><span class="col-name">user_id</span><span class="col-type">INT UNSIGNED</span><span class="fk-badge">FK → users</span></div>
+          <div class="col-row"><span class="col-icon">🔗</span><span class="col-name">exam_id</span><span class="col-type">INT UNSIGNED</span><span class="fk-badge">FK → exams</span></div>
+          <div class="col-row"><span class="col-icon">🔢</span><span class="col-name">score</span><span class="col-type">DECIMAL(6,2)</span></div>
+          <div class="col-row"><span class="col-icon">✅</span><span class="col-name">result</span><span class="col-type">VARCHAR(20)</span></div>
+          <div class="col-row"><span class="col-icon">💬</span><span class="col-name">remark</span><span class="col-type">VARCHAR(500)</span></div>
+          <div class="col-row"><span class="col-icon">📅</span><span class="col-name">created_at</span><span class="col-type">DATETIME</span></div>
+        </div>
+      </div>
+
+      <!-- ADMISSION_TICKETS -->
+      <div class="table-card">
+        <div class="table-card-header c-tickets">🎫 admission_tickets <span class="row-count">9 列</span></div>
+        <div class="table-card-body">
+          <div class="col-row"><span class="col-icon">🔑</span><span class="col-name">id</span><span class="col-type">INT UNSIGNED</span><span class="pk-badge">PK</span></div>
+          <div class="col-row"><span class="col-icon">🔗</span><span class="col-name">registration_id</span><span class="col-type">INT UNSIGNED</span><span class="fk-badge">FK → regs</span></div>
+          <div class="col-row"><span class="col-icon">🔗</span><span class="col-name">user_id</span><span class="col-type">INT UNSIGNED</span><span class="fk-badge">FK → users</span></div>
+          <div class="col-row"><span class="col-icon">🔗</span><span class="col-name">exam_id</span><span class="col-type">INT UNSIGNED</span><span class="fk-badge">FK → exams</span></div>
+          <div class="col-row"><span class="col-icon">🔢</span><span class="col-name">ticket_number</span><span class="col-type">VARCHAR(50)</span><span class="pk-badge">UNIQUE</span></div>
+          <div class="col-row"><span class="col-icon">🏫</span><span class="col-name">room</span><span class="col-type">VARCHAR(50)</span></div>
+          <div class="col-row"><span class="col-icon">💺</span><span class="col-name">seat</span><span class="col-type">VARCHAR(20)</span></div>
+          <div class="col-row"><span class="col-icon">📱</span><span class="col-name">qrcode</span><span class="col-type">VARCHAR(500)</span></div>
+          <div class="col-row"><span class="col-icon">📅</span><span class="col-name">created_at</span><span class="col-type">DATETIME</span></div>
+        </div>
+      </div>
+
+      <!-- NOTIFICATIONS -->
+      <div class="table-card">
+        <div class="table-card-header c-notifs">🔔 notifications <span class="row-count">6 列</span></div>
+        <div class="table-card-body">
+          <div class="col-row"><span class="col-icon">🔑</span><span class="col-name">id</span><span class="col-type">INT UNSIGNED</span><span class="pk-badge">PK</span></div>
+          <div class="col-row"><span class="col-icon">🔗</span><span class="col-name">user_id</span><span class="col-type">INT UNSIGNED</span><span class="fk-badge">FK → users (可空)</span></div>
+          <div class="col-row"><span class="col-icon">📝</span><span class="col-name">title</span><span class="col-type">VARCHAR(200)</span></div>
+          <div class="col-row"><span class="col-icon">📄</span><span class="col-name">content</span><span class="col-type">TEXT</span></div>
+          <div class="col-row"><span class="col-icon">📬</span><span class="col-name">is_read</span><span class="col-type">TINYINT</span></div>
+          <div class="col-row"><span class="col-icon">📅</span><span class="col-name">created_at</span><span class="col-type">DATETIME</span></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ============ 关系说明 ============ -->
+  <div class="card">
+    <h2><span class="icon">🔗</span> 表关系一览</h2>
+    <div class="rel-grid">
+      <div class="rel-card">
+        <span class="rel-arrow">👤 → 📋</span>
+        <div class="rel-info"><strong>users → registrations</strong><span>1:N · user_id FK · CASCADE 删除</span></div>
+      </div>
+      <div class="rel-card">
+        <span class="rel-arrow">📝 → 📋</span>
+        <div class="rel-info"><strong>exams → registrations</strong><span>1:N · exam_id FK · CASCADE 删除</span></div>
+      </div>
+      <div class="rel-card">
+        <span class="rel-arrow">📋 → 🏆</span>
+        <div class="rel-info"><strong>registrations → scores</strong><span>1:1 · registration_id UNIQUE FK</span></div>
+      </div>
+      <div class="rel-card">
+        <span class="rel-arrow">📋 → 🎫</span>
+        <div class="rel-info"><strong>registrations → admission_tickets</strong><span>1:1 · registration_id UNIQUE FK</span></div>
+      </div>
+      <div class="rel-card">
+        <span class="rel-arrow">👤 → 🔔</span>
+        <div class="rel-info"><strong>users → notifications</strong><span>1:N · user_id FK (可空, 全局通知)</span></div>
+      </div>
+      <div class="rel-card">
+        <span class="rel-arrow">📋 ↔ 👤📝</span>
+        <div class="rel-info"><strong>registrations (user_id, exam_id)</strong><span>联合唯一约束 uk_user_exam</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 图例 ============ -->
+  <div class="card" style="padding: 18px 24px;">
+    <div class="legend">
+      <div class="legend-item"><span class="pk-badge" style="font-size:11px;">PK</span> 主键 (Primary Key)</div>
+      <div class="legend-item"><span class="fk-badge" style="font-size:11px;">FK</span> 外键 (Foreign Key)</div>
+      <div class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span> UK / UNIQUE</div>
+      <div class="legend-item">||--o{ 1 对 多</div>
+      <div class="legend-item">||--o| 1 对 0..1</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+mermaid.initialize({
+  startOnLoad: true,
+  theme: 'default',
+  themeVariables: {
+    primaryColor: '#eef2ff',
+    primaryBorderColor: '#6366f1',
+    primaryTextColor: '#1e1b4b',
+    lineColor: '#6366f1',
+    fontSize: '14px',
+  },
+  er: {
+    diagramPadding: 24,
+    entityPadding: 12,
+    useMaxWidth: true,
+  }
+});
+</script>
+
+</body>
+</html>
